@@ -1,0 +1,89 @@
+.cypress-e2e-template:
+  stage: E2E
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      command: ["--tls=false"]
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_DRIVER: overlay2
+    E2E_IMAGE_TAG: ${CI_COMMIT_SHA}
+  before_script:
+    - docker info
+    - docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
+  after_script:
+    - docker compose -f docker-compose.e2e.yml down -v --remove-orphans || true
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - frontend/cypress/screenshots/
+      - frontend/cypress/videos/
+
+cypress-e2e:
+  extends:
+    - .cypress-e2e-template
+    - .default-variables
+  needs:
+    - job: SonarQube-frontend
+      optional: false
+    - job: SonarQube-digital
+      optional: true
+    - job: SonarQube-notification
+      optional: true
+    - job: SonarQube-productCatalog
+      optional: true
+    - job: SonarQube-rental
+      optional: true
+    - job: SonarQube-user
+      optional: true
+  script:
+    # 1) Build + push de les imatges amb el tag del commit (NO latest)
+    - echo "Building E2E images with tag ${E2E_IMAGE_TAG}"
+
+    - docker build -f frontend/Dockerfile
+      --build-arg NODE_ALPINE_VERSION=${NODE_ALPINE_VERSION}
+      --build-arg NGINX_ALPINE_VERSION=${NGINX_ALPINE_VERSION}
+      -t ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_FRONTEND_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG} frontend
+    - docker push ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_FRONTEND_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG}
+
+    - docker build -f backend/productcatalog-service/Dockerfile
+      --build-arg MAVEN_VERSION=${MAVEN_VERSION}
+      --build-arg JAVA_VERSION=${JAVA_VERSION}
+      -t ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_PRODUCT_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG} backend/productcatalog-service
+    - docker push ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_PRODUCT_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG}
+
+    - docker build -f backend/digital-service/Dockerfile
+      --build-arg MAVEN_VERSION=${MAVEN_VERSION}
+      --build-arg JAVA_VERSION=${JAVA_VERSION}
+      -t ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_DIGITAL_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG} backend/digital-service
+    - docker push ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_DIGITAL_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG}
+
+    - docker build -f backend/notification-service/Dockerfile
+      --build-arg MAVEN_VERSION=${MAVEN_VERSION}
+      --build-arg JAVA_VERSION=${JAVA_VERSION}
+      -t ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_NOTIFICATION_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG} backend/notification-service
+    - docker push ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_NOTIFICATION_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG}
+
+    - docker build -f backend/rental-service/Dockerfile
+      --build-arg MAVEN_VERSION=${MAVEN_VERSION}
+      --build-arg JAVA_VERSION=${JAVA_VERSION}
+      -t ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_RENTAL_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG} backend/rental-service
+    - docker push ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_RENTAL_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG}
+
+    - docker build -f backend/user-service/Dockerfile
+      --build-arg MAVEN_VERSION=${MAVEN_VERSION}
+      --build-arg JAVA_VERSION=${JAVA_VERSION}
+      -t ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_USER_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG} backend/user-service
+    - docker push ${SERVICE_IMAGE_PATH}/${CI_REGISTRY_USER_SAMPLE_IMAGE_NAME}:${E2E_IMAGE_TAG}
+
+    # 2) Aixecar l'entorn amb el compose E2E utilitzant aquest tag
+    - docker compose -f docker-compose.e2e.yml up -d
+
+    # 3) Executar Cypress
+    - docker run --rm --network host
+      -v "${CI_PROJECT_DIR}/frontend:/e2e"
+      -w /e2e
+      -e CYPRESS_baseUrl=http://localhost:3000
+      cypress/included:15.8.1

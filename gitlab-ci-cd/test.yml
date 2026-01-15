@@ -1,0 +1,103 @@
+.default-backend-test:
+  stage: Unit / Integration test
+  script:
+    - echo "Executing tests for ${SERVICE} code..."
+    - mvn test -f backend/${SERVICE}/pom.xml 
+        -Dtest=*Test
+        -DfailIfNoTests=false
+  artifacts:
+    when: on_success
+    paths:
+      - backend/${SERVICE}/target/surefire-reports
+      - backend/${SERVICE}/target/site/jacoco/jacoco.xml
+      - backend/${SERVICE}/target/classes
+  extends:
+    - .default-rules
+    - .default-variables
+
+.default-frontend-test:
+  stage: Unit / Integration test
+  image: node:18.20
+  script:
+    - echo "Executing tests for ${SERVICE} code..."
+
+    # Directori del microservei frontend
+    - cd ${SERVICE}
+
+    # Execució dels tests i generació de la cobertura
+    - npm test -- --coverage
+  artifacts:
+    when: always
+    paths:
+      - ${SERVICE}/coverage
+  extends:
+    - .default-rules
+    - .default-variables
+
+
+###################################################
+#                   FRONTEND                      #
+###################################################
+frontend-service-test:
+  stage: Unit / Integration test
+  needs:
+    - job: frontend-service-build
+      optional: false
+      artifacts: true
+  extends:
+    - .default-frontend-test
+    - .frontend-service
+
+
+###################################################
+#                    BACKEND                      #
+###################################################
+digital-service-test:
+  stage: Unit / Integration test
+  needs:
+    - job: digital-service-build
+      optional: false
+      artifacts: true
+  extends:
+    - .default-backend-test
+    - .digital-service
+
+notification-service-test:
+  stage: Unit / Integration test
+  needs:
+    - job: notification-service-build
+      optional: false
+      artifacts: true
+  extends:
+    - .default-backend-test
+    - .notification-service
+
+productcatalog-service-test:
+  stage: Unit / Integration test
+  needs:
+    - job: productcatalog-service-build
+      optional: false
+      artifacts: true
+  extends:
+    - .default-backend-test
+    - .productCatalog-service
+
+rental-service-test:
+  stage: Unit / Integration test
+  needs:
+    - job: rental-service-build
+      optional: false
+      artifacts: true
+  extends:
+    - .default-backend-test
+    - .rental-service
+
+user-service-test:
+  stage: Unit / Integration test
+  needs:
+    - job: user-service-build
+      optional: false
+      artifacts: true
+  extends:
+    - .default-backend-test
+    - .user-service

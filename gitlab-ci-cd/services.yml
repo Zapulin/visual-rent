@@ -1,0 +1,53 @@
+.frontend-service:
+  extends: .default-rules
+  variables:
+    SERVICE: "frontend"
+    SERVICE_NAME: ${CI_REGISTRY_FRONTEND_SAMPLE_IMAGE_NAME}
+    SERVICE_TAG: latest
+    SONAR_PROJECT_KEY: G1t-Run-frontend
+    RULES_CHANGES_PATH: "frontend/**/*"
+
+.digital-service:
+ extends: .default-rules
+ variables:
+   SERVICE: "digital-service"
+   SERVICE_NAME: ${CI_REGISTRY_DIGITAL_SAMPLE_IMAGE_NAME}
+   SERVICE_TAG: latest
+   SONAR_PROJECT_KEY: G1t-Run-digital
+   RULES_CHANGES_PATH: "backend/digital-service/**/*"
+
+.notification-service:
+  extends: .default-rules
+  variables:
+    SERVICE: "notification-service"
+    SERVICE_NAME: ${CI_REGISTRY_NOTIFICATION_SAMPLE_IMAGE_NAME}
+    SERVICE_TAG: latest
+    SONAR_PROJECT_KEY: G1t-Run-notification
+    RULES_CHANGES_PATH:  "backend/notification-service/**/*"
+
+.productCatalog-service:
+  extends: .default-rules
+  variables:
+    SERVICE: "productcatalog-service"
+    SERVICE_NAME: ${CI_REGISTRY_PRODUCT_SAMPLE_IMAGE_NAME}
+    SERVICE_TAG: latest
+    SONAR_PROJECT_KEY: G1t-Run-productcatalog
+    RULES_CHANGES_PATH: "backend/productcatalog-service/**/*"
+
+.rental-service:
+  extends: .default-rules
+  variables:
+    SERVICE: "rental-service"
+    SERVICE_NAME: ${CI_REGISTRY_RENTAL_SAMPLE_IMAGE_NAME}
+    SERVICE_TAG: latest
+    SONAR_PROJECT_KEY: G1t-Run-rental
+    RULES_CHANGES_PATH: "backend/rental-service/**/*"
+
+.user-service:
+  extends: .default-rules
+  variables:
+    SERVICE: "user-service"
+    SERVICE_NAME: ${CI_REGISTRY_USER_SAMPLE_IMAGE_NAME}
+    SERVICE_TAG: latest
+    SONAR_PROJECT_KEY: G1t-Run-user
+    RULES_CHANGES_PATH: "backend/user-service/**/*"

@@ -1,0 +1,15 @@
+.default-rules:
+#  rules:
+#    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"'
+#      when: always
+#    - if: '$CI_PIPELINE_SOURCE == "push"'
+#      when: never
+#    - if: $CI_COMMIT_TAG
+#      when: never
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+#      changes:
+#        - $RULES_CHANGES_PATH
+#    - when: always
+#      allow_failure: false
+  extends:
+    - .default-variables

@@ -1,0 +1,100 @@
+.default-backend-service-deployment:
+  stage: Deployment
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    E2E_IMAGE_TAG: ${CI_COMMIT_SHA}
+  before_script:
+    - docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
+  script:
+    # Re-tag: Pull imatge E2E (tag commit SHA) i push com a latest
+    - echo "Promoting ${SERVICE} image from ${E2E_IMAGE_TAG} to ${SERVICE_TAG}"
+
+    - docker pull ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${E2E_IMAGE_TAG}
+    - docker tag ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${E2E_IMAGE_TAG} ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${SERVICE_TAG}
+    - docker push ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${SERVICE_TAG}
+
+    # Neteja
+    - docker system prune -f
+
+.default-frontend-service-deployment:
+  stage: Deployment
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    E2E_IMAGE_TAG: ${CI_COMMIT_SHA}
+  before_script:
+    - docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
+  script:
+    # Re-tag: Pull imatge E2E (tag commit SHA) i push com a latest
+    - echo "Promoting ${SERVICE} image from ${E2E_IMAGE_TAG} to ${SERVICE_TAG}"
+
+    - docker pull ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${E2E_IMAGE_TAG}
+    - docker tag ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${E2E_IMAGE_TAG} ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${SERVICE_TAG}
+    - docker push ${SERVICE_IMAGE_PATH}/${SERVICE_NAME}:${SERVICE_TAG}
+
+    # Neteja
+    - docker system prune -f
+
+###################################################
+#                   FRONTEND                      #
+###################################################
+frontend-service-deployment:
+  stage: Deployment
+  needs:
+    - job: cypress-e2e
+      optional: false
+  extends:
+    - .default-frontend-service-deployment
+    - .frontend-service
+
+
+###################################################
+#                    BACKEND                      #
+###################################################
+digital-service-deployment:
+  stage: Deployment
+  needs:
+    - job: cypress-e2e
+      optional: false
+  extends:
+    - .default-backend-service-deployment
+    - .digital-service
+
+notification-service-deployment:
+  stage: Deployment
+  needs:
+    - job: cypress-e2e
+      optional: false
+  extends:
+    - .default-backend-service-deployment
+    - .notification-service
+
+productcatalog-service-deployment:
+  stage: Deployment
+  needs:
+    - job: cypress-e2e
+      optional: false
+  extends:
+    - .default-backend-service-deployment
+    - .productCatalog-service
+
+rental-service-deployment:
+  stage: Deployment
+  needs:
+    - job: cypress-e2e
+      optional: false
+  extends:
+    - .default-backend-service-deployment
+    - .rental-service
+
+user-service-deployment:
+  stage: Deployment
+  needs:
+    - job: cypress-e2e
+      optional: false
+  extends:
+    - .default-backend-service-deployment
+    - .user-service

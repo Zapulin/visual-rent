@@ -1,0 +1,78 @@
+.default-build-backend:
+  stage: Build
+  script:
+    # Executem un clean i un verify sobre el microservei backend seleccionat
+    - mvn -f backend/${SERVICE}/pom.xml clean package -DskipTests=true
+  artifacts:
+    when: on_success
+    paths:
+      - backend/${SERVICE}/target/classes
+      - backend/${SERVICE}/target/*.jar
+    expire_in:
+      2 hour
+  extends:
+    - .default-rules
+    - .default-variables
+
+.default-build-frontend:
+  stage: Build
+  image: node:18.20
+  script:
+    # Directori del microservei frontend
+    - cd ${SERVICE}
+
+    # Instal·lació de les dependències de manera neta
+    - npm ci || npm install
+    - npm run build
+  artifacts:
+    when: on_success
+    paths:
+      - ${SERVICE}
+  extends:
+    - .default-rules
+    - .default-variables
+
+
+###################################################
+#                   FRONTEND                      #
+###################################################
+frontend-service-build:
+  stage: Build
+  extends:
+    - .default-variables
+    - .frontend-service
+    - .default-build-frontend
+
+
+###################################################
+#                    BACKEND                      #
+###################################################
+digital-service-build:
+  stage: Build
+  extends:
+    - .digital-service
+    - .default-build-backend
+
+notification-service-build:
+  stage: Build
+  extends:
+    - .notification-service
+    - .default-build-backend
+
+productcatalog-service-build:
+  stage: Build
+  extends:
+    - .productCatalog-service
+    - .default-build-backend
+
+rental-service-build:
+  stage: Build
+  extends:
+    - .productCatalog-service
+    - .default-build-backend
+
+user-service-build:
+  stage: Build
+  extends:
+    - .user-service
+    - .default-build-backend

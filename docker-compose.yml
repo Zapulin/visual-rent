@@ -1,0 +1,216 @@
+services:
+  # DATABASES
+  productdb:
+    image: postgres:16
+    platform: linux/amd64
+    restart: always
+    ports:
+      - 54320:5432
+    environment:
+      POSTGRES_USER: product
+      POSTGRES_PASSWORD: product
+    volumes:
+      - productdb_data:/var/lib/postgresql/data
+    networks:
+      - gr-network
+
+  digitaldb:
+    image: postgres:16
+    platform: linux/amd64
+    restart: always
+    ports:
+      - 54322:5432
+    environment:
+      POSTGRES_USER: digital
+      POSTGRES_PASSWORD: digital
+    volumes:
+      - digitaldb_data:/var/lib/postgresql/data
+    networks:
+      - gr-network
+
+  rentaldb:
+    image: postgres:16
+    platform: linux/amd64
+    restart: always
+    ports:
+      - 54323:5432
+    environment:
+      POSTGRES_USER: rental
+      POSTGRES_PASSWORD: rental
+    volumes:
+      - rentaldb_data:/var/lib/postgresql/data
+    networks:
+      - gr-network
+
+  userdb:
+    image: postgres:16
+    platform: linux/amd64
+    restart: always
+    ports:
+      - 54321:5432
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: user
+    volumes:
+      - userdb_data:/var/lib/postgresql/data
+    networks:
+      - gr-network
+
+  notificationdb:
+    image: postgres:16
+    platform: linux/amd64
+    restart: always
+    ports:
+      - 54324:5432
+    environment:
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: notification
+      POSTGRES_DB: notification
+    volumes:
+      - notificationdb_data:/var/lib/postgresql/data
+    networks:
+      - gr-network
+
+  adminer:
+    image: adminer
+    platform: linux/amd64
+    restart: always
+    ports:
+      - 18080:8080
+    networks:
+      - gr-network
+
+  # BACKEND
+  product-service:
+    build:
+      context: ./backend/productcatalog-service
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    depends_on:
+      - productdb
+      - kafka
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://productdb:5432/product
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - 18081:18081
+    networks:
+      - gr-network
+
+  digital-service:
+    build:
+      context: ./backend/digital-service
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    depends_on:
+      - digitaldb
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://digitaldb:5432/digital
+      USERSERVICE_GETUSERBYEMAIL_URL: http://user-service:18082/users/byEmail/{email}
+    ports:
+      - 18084:18084
+    networks:
+      - gr-network
+
+  rental-service:
+    build:
+      context: ./backend/rental-service
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    depends_on:
+      - rentaldb
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://rentaldb:5432/rental
+      USERSERVICE_GETUSERBYID_URL: http://user-service:18082/users/{userId}
+      PRODUCTSERVICE_GETPRODUCTBYID_URL: http://product-service:18081/items/{itemId}
+      PRODUCTSERVICE_FINDPRODUCTITEMS_URL: http://product-service:18081/products/{productId}/items
+    ports:
+      - 18085:18085
+    networks:
+      - gr-network
+
+  user-service:
+    build:
+      context: ./backend/user-service
+      dockerfile: Dockerfile
+    depends_on:
+      - userdb
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://userdb:5432/user
+      PRODUCT_SERVICE_GET_PRODUCT_DETAILS_URL: http://product-service:18081/products/{productId}
+      USER_SERVICE_GET_USER_BY_ID_URL: http://user-service:18082/users/{userId}
+    ports:
+      - 18082:18082
+    networks:
+      - gr-network
+
+  notification-service:
+    build:
+      context: ./backend/notification-service
+      dockerfile: Dockerfile
+    depends_on:
+      - user-service
+      - kafka
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notificationdb:5432/notification
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      USERSERVICE_GETUSERTOALERT_URL: http://user-service:18082/users/toAlert?productId={productId}&availableOnDate={availableOnDate}
+      PRODUCTSERVICE_GETPRODUCTDETAILS_URL: http://product-service:18081/products/{productId}
+
+    ports:
+      - 18083:18083
+    networks:
+      - gr-network
+
+  # FRONTEND
+  frontend-service:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    ports:
+      - 3000:80
+    depends_on:
+      - product-service
+    networks:
+      - gr-network
+
+  # Kafka + Zookeeper
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    platform: linux/amd64
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - gr-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    platform: linux/amd64
+    networks:
+      - gr-network
+    depends_on:
+      - zookeeper
+    ports:
+      - 9092:9092
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+# Network
+networks:
+  gr-network:
+    driver: bridge
+
+# Volums
+volumes:
+  productdb_data:
+  rentaldb_data:
+  userdb_data:
+  digitaldb_data:
+  notificationdb_data:

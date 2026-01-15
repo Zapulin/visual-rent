@@ -1,0 +1,9 @@
+# Ignore Maven build output directories across all modules
+**/target/
+
+# Optional: ignore IDE and OS files commonly not committed
+.idea/
+*.iml
+*.class
+Thumbs.db
+/.DS_Store

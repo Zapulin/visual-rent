@@ -1,0 +1,7 @@
+.alert-error {
+    border-color: hsl(var(--er) / .2);
+    --tw-text-opacity: 1;
+    color: hsl(var(--erc) / var(--tw-text-opacity));
+    --alert-bg: hsl(var(--er));
+    --alert-bg-mix: hsl(var(--b1));
+}

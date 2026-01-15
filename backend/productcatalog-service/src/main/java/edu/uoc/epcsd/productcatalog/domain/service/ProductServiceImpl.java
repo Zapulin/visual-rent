@@ -1,0 +1,57 @@
+package edu.uoc.epcsd.productcatalog.domain.service;
+
+import edu.uoc.epcsd.productcatalog.domain.Item;
+import edu.uoc.epcsd.productcatalog.domain.Product;
+import edu.uoc.epcsd.productcatalog.domain.repository.ProductRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Log4j2
+@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@Service
+public class ProductServiceImpl implements ProductService {
+
+    private final ItemService itemService;
+
+    private final ProductRepository productRepository;
+
+    public List<Product> findAllProducts() {
+        return productRepository.findAllProducts();
+    }
+
+    public Optional<Product> findProductById(Long id) {
+        return productRepository.findProductById(id);
+    }
+
+    public List<Item> findProductItems(Long productId) {
+        Product product = productRepository.findProductById(productId).orElseThrow(IllegalArgumentException::new);
+
+        return itemService.findByProductId(product.getId());
+    }
+
+    public List<Product> findProductsByExample(Product product) {
+        return productRepository.findProductsByExample(product);
+    }
+
+    public Long createProduct(Product product) {
+        return productRepository.createProduct(product);
+    }
+
+    public Long updateProduct(Product product) {
+        return productRepository.updateProduct(product);
+    }
+
+    public void deleteProduct(Long id) {
+
+        Product product = productRepository.findProductById(id).orElseThrow(IllegalArgumentException::new);
+
+        itemService.findByProductId(id).stream().forEach(item -> itemService.deleteItem(item.getSerialNumber()));
+
+        productRepository.deleteProduct(product);
+    }
+}

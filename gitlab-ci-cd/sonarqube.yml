@@ -1,0 +1,124 @@
+.default-sonarqube-backend:
+  stage: Quality Code
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar" # Defines the location of the analysis task cache
+    GIT_DEPTH: "0"  # Tells git to fetch all the branches of the project, required by the analysis task
+  cache:
+    policy: pull-push
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+      - sonar-scanner/
+  script:
+    # Directori del microservei backend
+    - cd backend/${SERVICE}
+
+    # Anàlisi de SonarQube amb cobertura de JaCoCo utilitzant els artifacts del build
+    - mvn sonar:sonar
+      -Dsonar.projectKey=${SONAR_PROJECT_KEY}
+      -Dsonar.host.url=${SONAR_HOST_URL}
+      -Dsonar.token=${SONAR_TOKEN}
+      -Dsonar.java.binaries=target/classes
+      -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+
+  extends:
+    - .default-rules
+    - .default-variables
+
+
+.default-sonarqube-frontend:
+  stage: Quality Code
+  image:
+    name: ${SONAR_VERSION}
+    entrypoint: [ "" ]
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar" # Defines the location of the analysis task cache
+    GIT_DEPTH: "0"  # Tells git to fetch all the branches of the project, required by the analysis task
+  cache:
+    policy: pull-push
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+      - sonar-scanner/
+  script:
+    # Directori del microservei frontend
+    - cd ${SERVICE}
+
+    # Anàlisi de SonarQube amb cobertura LCOV
+    - sonar-scanner
+      -Dsonar.projectKey=${SONAR_PROJECT_KEY}
+      -Dsonar.host.url=${SONAR_HOST_URL}
+      -Dsonar.login=${SONAR_TOKEN}
+      -Dsonar.exclusions=src/**/*.test.js,src/**/*.test.jsx
+      -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+  extends:
+    - .default-rules
+    - .default-variables
+
+
+###################################################
+#                   FRONTEND                      #
+###################################################
+SonarQube-frontend:
+  stage: Quality Code
+  needs:
+    - job: frontend-service-test
+      optional: false
+      artifacts: true
+  extends:
+    - .frontend-service
+    - .default-sonarqube-frontend
+
+
+###################################################
+#                    BACKEND                      #
+###################################################
+SonarQube-digital:
+  stage: Quality Code
+  needs:
+    - job: digital-service-test
+      optional: false
+      artifacts: true
+  extends:
+    - .digital-service
+    - .default-sonarqube-backend
+
+SonarQube-notification:
+  stage: Quality Code
+  needs:
+    - job: notification-service-test
+      optional: false
+      artifacts: true
+  extends:
+    - .notification-service
+    - .default-sonarqube-backend
+
+SonarQube-productCatalog:
+  stage: Quality Code
+  needs:
+    - job: productcatalog-service-test
+      optional: false
+      artifacts: true
+  extends:
+    - .productCatalog-service
+    - .default-sonarqube-backend
+
+SonarQube-rental:
+  stage: Quality Code
+  needs:
+    - job: rental-service-test
+      optional: false
+      artifacts: true
+  extends:
+    - .rental-service
+    - .default-sonarqube-backend
+
+SonarQube-user:
+  stage: Quality Code
+  needs:
+    - job: user-service-test
+      optional: false
+      artifacts: true
+  extends:
+    - .user-service
+    - .default-sonarqube-backend
